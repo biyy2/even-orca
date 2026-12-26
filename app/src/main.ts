@@ -14,6 +14,7 @@ import {
 import { api, currentBase, setApiLang, setConnection, setDemo, type Provider, type Thread, type Workspace } from './api';
 import { buildCode, extractPairParam, parseCode, resolveBase } from './pairing';
 import { applyPage, deviceLang, setLang, t as tr } from './i18n';
+import { initQrScan } from './qr-scan';
 import { clipBytes, tailBytes, tailRows } from './text';
 
 // 画面 576x288。上に見出し(テキスト)、下に本文(リスト or テキスト)の2段構成で統一する。
@@ -865,6 +866,12 @@ function refreshPhone() {
   void refreshRepos();
 }
 
+// 接続コードを保存して、そのコードで再接続する(フォームの「保存して接続」と QR 読み取りの両方が使う)
+async function saveAndConnect(code: string) {
+  await bridge.setLocalStorage('code', code);
+  await connect();
+}
+
 async function connect() {
   const code = await bridge.getLocalStorage('code');
   const pairing = parseCode(code);
@@ -942,12 +949,26 @@ async function main() {
     if (!code && ($('url').value.trim() || $('token').value.trim())) code = buildCode($('url').value, $('token').value) ?? '';
     if (!code && ($('url').value.trim() || $('token').value.trim())) return diag(tr('badCode'));
     if (code && code !== 'demo' && !parseCode(code)) return diag(tr('badCode'));
-    await bridge.setLocalStorage('code', code);
-    await connect();
+    await saveAndConnect(code);
   });
   $('demo').addEventListener('click', async () => {
     await bridge.setLocalStorage('code', 'demo');
     await connect();
+  });
+  // QR で読んだ接続コード: 欄に入れて、フォーム送信と同じ「保存して再接続」を行う
+  initQrScan({
+    bridge,
+    diag,
+    onPaired: async (code) => {
+      $('code').value = code;
+      const p = parseCode(code);
+      if (p) {
+        $('url').value = p.bases[0];
+        $('token').value = p.token;
+      }
+      diag(tr('qrPaired'));
+      await saveAndConnect(code);
+    },
   });
   // 音声の動作設定(既定: 1クリックで録音 → そのまま送信)
   opts.confirm = (await bridge.getLocalStorage('optConfirm')) === '1';

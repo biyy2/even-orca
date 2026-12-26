@@ -1,5 +1,5 @@
 {
-  "name": "even-orca",
+  "name": "orca-glass",
   "version": "1.0.1",
   "description": "",
   "scripts": {
@@ -12,7 +12,8 @@
   "license": "ISC",
   "type": "module",
   "dependencies": {
-    "@evenrealities/even_hub_sdk": "^0.0.16"
+    "@evenrealities/even_hub_sdk": "^0.0.16",
+    "jsqr": "^1.4.0"
   },
   "devDependencies": {
     "@evenrealities/evenhub-cli": "^0.1.14",
