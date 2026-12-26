@@ -1,0 +1,22 @@
+node_modules/
+dist/
+bridge/.token
+*.ehpk
+app/*.ehpk
+bridge/config.local.json
+bridge/hidden.json
+bridge/hidden.json.tmp
+bridge/order.json
+bridge/order.json.tmp
+INTERNAL.md
+.env
+.env.*
+!.env.example
+.DS_Store
+app/app.personal.json
+app/.vite/
+run/
+*.log
+tools/whisper/
+# local Windows/Tailscale verification report (contains this machine's addresses)
+WINDOWS-TAILSCALE-RESULT.md

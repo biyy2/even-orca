@@ -1,0 +1,235 @@
+{
+  "workspaces": [],
+  "replies": [
+    {
+      "label": {
+        "ja": "1 (はい)",
+        "en": "1 (Yes)",
+        "ko": "1 (예)",
+        "zh": "1(是)",
+        "es": "1 (Sí)",
+        "fr": "1 (Oui)",
+        "de": "1 (Ja)"
+      },
+      "text": {
+        "ja": "1",
+        "en": "1",
+        "ko": "1",
+        "zh": "1",
+        "es": "1",
+        "fr": "1",
+        "de": "1"
+      },
+      "enter": false
+    },
+    {
+      "label": {
+        "ja": "2 (はい・今後は確認なし)",
+        "en": "2 (Yes, don't ask again)",
+        "ko": "2 (예, 다시 묻지 않음)",
+        "zh": "2(是,以后不再询问)",
+        "es": "2 (Sí, no preguntar de nuevo)",
+        "fr": "2 (Oui, ne plus demander)",
+        "de": "2 (Ja, nicht mehr fragen)"
+      },
+      "text": {
+        "ja": "2",
+        "en": "2",
+        "ko": "2",
+        "zh": "2",
+        "es": "2",
+        "fr": "2",
+        "de": "2"
+      },
+      "enter": false
+    },
+    {
+      "label": {
+        "ja": "3 (いいえ)",
+        "en": "3 (No)",
+        "ko": "3 (아니요)",
+        "zh": "3(否)",
+        "es": "3 (No)",
+        "fr": "3 (Non)",
+        "de": "3 (Nein)"
+      },
+      "text": {
+        "ja": "3",
+        "en": "3",
+        "ko": "3",
+        "zh": "3",
+        "es": "3",
+        "fr": "3",
+        "de": "3"
+      },
+      "enter": false
+    },
+    {
+      "label": {
+        "ja": "続けて",
+        "en": "Continue",
+        "ko": "계속해줘",
+        "zh": "继续",
+        "es": "Continúa",
+        "fr": "Continue",
+        "de": "Weiter"
+      },
+      "text": {
+        "ja": "続けて",
+        "en": "Continue",
+        "ko": "계속해줘",
+        "zh": "继续",
+        "es": "Continúa",
+        "fr": "Continue",
+        "de": "Weiter"
+      },
+      "enter": true
+    },
+    {
+      "label": {
+        "ja": "OK、進めて",
+        "en": "OK, go ahead",
+        "ko": "OK, 진행해줘",
+        "zh": "好的,请继续",
+        "es": "OK, adelante",
+        "fr": "OK, vas-y",
+        "de": "OK, mach weiter"
+      },
+      "text": {
+        "ja": "OK、その方針で進めて",
+        "en": "OK, go ahead with that plan",
+        "ko": "OK, 그 방침으로 진행해줘",
+        "zh": "好的,就按这个方案继续",
+        "es": "OK, adelante con ese plan",
+        "fr": "OK, vas-y avec ce plan",
+        "de": "OK, mach mit diesem Plan weiter"
+      },
+      "enter": true
+    },
+    {
+      "label": {
+        "ja": "状況を3行で",
+        "en": "Status in 3 lines",
+        "ko": "현재 상황을 3줄로",
+        "zh": "用3行说明现状",
+        "es": "Estado en 3 líneas",
+        "fr": "État en 3 lignes",
+        "de": "Stand in 3 Zeilen"
+      },
+      "text": {
+        "ja": "今の状況を3行で教えて",
+        "en": "Summarize the current status in 3 lines",
+        "ko": "지금 상황을 3줄로 알려줘",
+        "zh": "请用3行总结当前进展",
+        "es": "Resume el estado actual en 3 líneas",
+        "fr": "Résume l'état actuel en 3 lignes",
+        "de": "Fasse den aktuellen Stand in 3 Zeilen zusammen"
+      },
+      "enter": true
+    }
+  ],
+  "agents": [
+    {
+      "id": "claude",
+      "command": "claude"
+    },
+    {
+      "id": "codex",
+      "command": "codex"
+    },
+    {
+      "id": "antigravity",
+      "command": "agy",
+      "aliases": [
+        "antigravity"
+      ],
+      "modelsCommand": [
+        "models"
+      ]
+    },
+    {
+      "id": "gemini",
+      "command": "gemini"
+    },
+    {
+      "id": "copilot",
+      "command": "copilot",
+      "notPathContaining": [
+        "copilot-shim"
+      ]
+    },
+    {
+      "id": "cursor",
+      "command": "cursor-agent",
+      "aliases": [
+        "agent"
+      ],
+      "pathHint": "cursor"
+    }
+  ],
+  "prompts": [
+    {
+      "label": {
+        "ja": "指示なしで起動",
+        "en": "Start without a prompt",
+        "ko": "지시 없이 시작",
+        "zh": "不带指令启动",
+        "es": "Iniciar sin instrucción",
+        "fr": "Démarrer sans consigne",
+        "de": "Ohne Anweisung starten"
+      },
+      "text": {
+        "ja": "",
+        "en": "",
+        "ko": "",
+        "zh": "",
+        "es": "",
+        "fr": "",
+        "de": ""
+      }
+    },
+    {
+      "label": {
+        "ja": "テストを回して報告",
+        "en": "Run tests and report",
+        "ko": "테스트 실행 후 보고",
+        "zh": "运行测试并汇报",
+        "es": "Ejecutar pruebas e informar",
+        "fr": "Lancer les tests et rapporter",
+        "de": "Tests ausführen und berichten"
+      },
+      "text": {
+        "ja": "テストを実行して、結果を3行で報告して",
+        "en": "Run the tests and report the results in 3 lines",
+        "ko": "테스트를 실행하고 결과를 3줄로 보고해줘",
+        "zh": "请运行测试,并用3行汇报结果",
+        "es": "Ejecuta las pruebas e informa del resultado en 3 líneas",
+        "fr": "Lance les tests et rapporte le résultat en 3 lignes",
+        "de": "Führe die Tests aus und berichte das Ergebnis in 3 Zeilen"
+      }
+    },
+    {
+      "label": {
+        "ja": "変更点を要約",
+        "en": "Summarize changes",
+        "ko": "변경 사항 요약",
+        "zh": "总结更改",
+        "es": "Resumir cambios",
+        "fr": "Résumer les changements",
+        "de": "Änderungen zusammenfassen"
+      },
+      "text": {
+        "ja": "git status と直近の差分を確認して、変更点を3行で要約して",
+        "en": "Check git status and the recent diff, and summarize the changes in 3 lines",
+        "ko": "git status와 최근 diff를 확인하고 변경 사항을 3줄로 요약해줘",
+        "zh": "请查看 git status 和最近的 diff,并用3行总结更改",
+        "es": "Revisa git status y el diff reciente, y resume los cambios en 3 líneas",
+        "fr": "Vérifie git status et le diff récent, puis résume les changements en 3 lignes",
+        "de": "Prüfe git status und den letzten Diff und fasse die Änderungen in 3 Zeilen zusammen"
+      }
+    }
+  ],
+  "stt": {
+    "default": "auto"
+  }
+}

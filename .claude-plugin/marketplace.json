@@ -1,0 +1,14 @@
+{
+  "name": "even-orca",
+  "description": "Even Orca \u2014 control Orca agent sessions from Even Realities G2 glasses",
+  "owner": {
+    "name": "biyy2"
+  },
+  "plugins": [
+    {
+      "name": "even-orca",
+      "source": "./",
+      "description": "Set up Even Orca: control Orca agent sessions from Even Realities G2 glasses"
+    }
+  ]
+}

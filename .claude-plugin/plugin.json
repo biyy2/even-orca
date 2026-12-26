@@ -1,0 +1,7 @@
+{
+  "name": "even-orca",
+  "description": "Set up Even Orca: control Orca agent sessions from Even Realities G2 glasses",
+  "version": "1.0.1",
+  "author": { "name": "biyy2" },
+  "license": "MIT"
+}
