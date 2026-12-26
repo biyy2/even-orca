@@ -57,8 +57,8 @@ async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Pr
 export type Thread = { handle: string; title: string; agent: string; state: 'idle' | 'busy' | 'unknown'; kind?: 'chat' | 'terminal'; hidden?: boolean; stale?: boolean };
 export type Provider = { id: string; models: string[]; ok: boolean; note: string };
 export type Workspace = { id: string; name: string };
-type Limit = { usedPercent: number; resetDescription: string } | null;
-export type Usage = Record<string, { status: string; error?: string | null; session?: Limit; weekly?: Limit }>;
+export type Repo = { id: string; name: string; path: string; kind: 'git' | 'folder' };
+export type CreatedWorkspace = { id: string | null; workspace?: Workspace | null; repoId?: string; existing?: boolean };
 
 export const api = {
   health: () => call<{ ok: boolean }>('GET', '/healthz'),
@@ -78,10 +78,14 @@ export const api = {
   unhideAll: () => call<{ hidden: number }>('POST', '/api/unhide-all', {}),
   // terminals only (Orca can close a terminal; chats cannot be closed from the CLI)
   closeTerminal: (handle: string) => call<{ closed: boolean }>('POST', '/api/close', { handle }),
-  usage: () => call<Usage>('GET', '/api/usage'),
   providers: () => call<Provider[]>('GET', '/api/providers'),
   workspaces: () => call<Workspace[]>('GET', '/api/workspaces'),
-  prompts: () => call<string[]>('GET', '/api/prompts'),
-  startSession: (req: { workspaceId: string; agent: string; model: string; prompt: number }) =>
+  repos: () => call<Repo[]>('GET', '/api/repos'),
+  // New git worktree in a registered project (repo setup hooks are skipped by the bridge)
+  createWorktree: (repoId: string, name: string) => call<CreatedWorkspace>('POST', '/api/workspaces/create', { mode: 'worktree', repoId, name }),
+  // Register an existing directory as a project (kind folder = a plain non-git directory)
+  addFolder: (path: string, kind: 'git' | 'folder') => call<CreatedWorkspace>('POST', '/api/workspaces/create', { mode: 'folder', path, kind }),
+  // promptText = the first instruction as free text (the voice step); empty/omitted = start without a prompt
+  startSession: (req: { workspaceId: string; agent: string; model: string; promptText?: string }) =>
     call<{ handle: string; sent: boolean; reason?: string }>('POST', '/api/session', req),
 };

@@ -160,6 +160,8 @@ async function body(req) {
   return s ? JSON.parse(s) : {};
 }
 
+let creating = false;
+
 const routes = {
   // Active sessions in the user's custom order (new/unordered ones follow in default order).
   // ?includeHidden=1 (Manage sessions): the same list flagged hidden:false, followed by hidden ones (hidden:true).
@@ -228,24 +230,51 @@ const routes = {
   'GET /api/usage': () => o.usage(),
   'GET /api/providers': providers,
   // Orca のフォルダ(非git)は CLI で名前を引けないため config で明示する
+  // (`orca repo add --kind folder` で登録したフォルダは worktree list にも `<repoId>::<path>` として出るので、ここにも並ぶ)
   'GET /api/workspaces': async () => [...(config.workspaces || []), ...(await o.listWorkspaces())],
+  // Projects registered in Orca, for the phone's "Create workspace" form
+  'GET /api/repos': () => o.listRepos(),
+  // Create a workspace from the phone: { mode: 'worktree', repoId, name } (new git worktree, setup hooks skipped) or
+  // { mode: 'folder', path, kind } (register an existing directory). One at a time.
+  'POST /api/workspaces/create': async (_q, b) => {
+    if (b?.mode !== 'worktree' && b?.mode !== 'folder') throw Object.assign(new Error('bad request: mode must be worktree or folder'), { status: 400 });
+    if (creating) throw Object.assign(new Error('another workspace is being created'), { status: 409 });
+    creating = true;
+    try {
+      return b.mode === 'worktree' ? await o.createWorktree(b) : await o.addFolder(b);
+    } finally {
+      creating = false;
+    }
+  },
   'GET /api/prompts': (q) => config.prompts.map((p) => pick(p.label, langOf(q))),
   'POST /api/session': async (q, b) => {
     const lang = langOf(q);
     const bad = (m) => Object.assign(new Error(`bad session request: ${m}`), { status: 400 });
     const agent = config.agents.find((a) => a.id === b.agent);
     if (!agent) throw bad(`unknown agent "${String(b.agent).slice(0, 40)}"`);
+    // First prompt: promptText = free text (the G2 voice step; sanitized + length-limited, passed as one argv entry, never via a shell),
+    // or prompt = index into config.prompts (kept for compatibility; 0 = none); both omitted = no prompt. Validated before anything is launched.
+    if (b.prompt != null && b.promptText != null) throw bad('send either prompt or promptText, not both');
+    const preset = b.prompt == null ? null : config.prompts[b.prompt];
+    if (b.prompt != null && (!Number.isInteger(b.prompt) || !preset)) throw bad(`unknown prompt index ${String(b.prompt).slice(0, 20)}`);
+    const promptText = o.cleanPromptText(b.promptText);
     const found = detect(agent);
     if (!found) throw bad(`${agent.id} is not installed on this PC`);
     if (typeof b.workspaceId !== 'string' || !b.workspaceId) throw bad('missing workspace');
-    // prompt = index into config.prompts (0 = start without a prompt); omitted = no prompt
-    const prompt = b.prompt == null ? null : config.prompts[b.prompt];
-    if (b.prompt != null && (!Number.isInteger(b.prompt) || !prompt)) throw bad(`unknown prompt index ${String(b.prompt).slice(0, 20)}`);
     // Accept "default" or any model discovered on this PC. An id that is not cached yet triggers one live re-probe
     // (rate-limited) before it is rejected; the id is also validated as shell-safe in sessionCommand.
     if (typeof b.model === 'string' && isSafeId(b.model)) await catalog.ensure(agent, found.path, b.model);
     const command = sessionCommand({ ...agent, command: found.command }, b.model, catalog.known(agent));
-    const r = await o.startSession({ workspaceId: b.workspaceId, command, prompt: prompt ? pick(prompt.text, lang) : '' });
+    // Agents Orca can launch itself go through `orca agent launch` (follows the user's Chat | CLI choice, shows up in Orca's session list);
+    // the rest (e.g. gemini, cursor) get a visible terminal running their CLI
+    const orcaId = agent.orcaAgent || agent.id;
+    const r = await o.startSession({
+      workspaceId: b.workspaceId,
+      command,
+      model: b.model,
+      orcaAgent: (await o.canLaunch(orcaId)) ? orcaId : undefined,
+      prompt: promptText ?? (preset ? pick(preset.text, lang) : ''),
+    });
     return r.reason ? { ...r, reason: msg(lang, r.reason) } : r;
   },
 };

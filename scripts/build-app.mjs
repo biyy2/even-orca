@@ -15,7 +15,7 @@ const bin = (...p) => join(app, 'node_modules', ...p);
 
 function node(script, args, label) {
   console.log(`> ${label}`);
-  const r = spawnSync(process.execPath, [script, ...args], { cwd: app, stdio: 'inherit' });
+  const r = spawnSync(process.execPath, [script, ...args], { cwd: app, stdio: 'inherit', windowsHide: true });
   if (r.status !== 0) {
     console.error(`${label} failed (exit ${r.status})`);
     process.exit(r.status || 1);

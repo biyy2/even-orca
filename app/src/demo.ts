@@ -7,6 +7,14 @@ type Thread = { handle: string; title: string; agent: string; state: 'idle' | 'b
 const demoHidden = new Map<string, string>();
 // ...and so does the custom order (list of handles)
 let demoOrder: string[] = [];
+// Sessions created through + New Session (handle -> first prompt), also in memory only
+const demoSessions = new Map<string, string>();
+// Workspaces and projects of the demo (workspaces created from the phone page are added here, in memory only)
+const demoWorkspaces = [
+  { id: 'demo-ws-1', name: 'my-app' },
+  { id: 'demo-ws-2', name: 'website' },
+];
+const demoRepos = [{ id: 'demo-repo-1', name: 'my-app', path: '/demo/my-app', kind: 'git' }];
 
 const content = {
   ja: {
@@ -172,7 +180,11 @@ export function demoCall(lang: Lang, method: string, path: string, body: unknown
     case 'POST /api/close':
       return { closed: true };
     case 'GET /api/thread':
-      return { text: c.texts[searchParams.get('handle') as keyof typeof c.texts] ?? '' };
+    {
+      const h = searchParams.get('handle') ?? '';
+      if (demoSessions.has(h)) return { text: demoSessions.get(h) ? `> ${demoSessions.get(h)}` : '' };
+      return { text: c.texts[h as keyof typeof c.texts] ?? '' };
+    }
     case 'GET /api/replies':
       return c.replies;
     case 'POST /api/reply':
@@ -183,11 +195,6 @@ export function demoCall(lang: Lang, method: string, path: string, body: unknown
       return { sent: String(b.text ?? '') };
     case 'GET /api/capabilities':
       return { voice: true, voiceReason: null };
-    case 'GET /api/usage':
-      return {
-        claude: { provider: 'claude', status: 'ok', session: { usedPercent: 12, resetDescription: '3:00 PM' }, weekly: { usedPercent: 30, resetDescription: 'Sat' } },
-        codex: { provider: 'codex', status: 'ok', session: null, weekly: { usedPercent: 55, resetDescription: 'Mon' } },
-      };
     case 'GET /api/providers':
       return [
         { id: 'claude', models: ['default', 'opus', 'sonnet', 'haiku'], ok: true, note: `5h 12% ${c.week} 30%` },
@@ -197,14 +204,38 @@ export function demoCall(lang: Lang, method: string, path: string, body: unknown
         { id: 'cursor', models: ['default'], ok: true, note: '' },
       ];
     case 'GET /api/workspaces':
-      return [
-        { id: 'demo-ws-1', name: 'my-app' },
-        { id: 'demo-ws-2', name: 'website' },
-      ];
+      return demoWorkspaces;
+    case 'GET /api/repos':
+      return demoRepos;
+    case 'POST /api/workspaces/create': {
+      if (b.mode === 'worktree') {
+        if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(String(b.name ?? ''))) throw new Error('bad workspace name');
+        const repo = demoRepos.find((r) => r.id === b.repoId);
+        if (!repo) throw new Error('unknown repo');
+        const ws = { id: `demo-ws-${demoWorkspaces.length + 1}`, name: `${repo.name}:${b.name}` };
+        demoWorkspaces.push(ws);
+        return { id: ws.id, workspace: ws };
+      }
+      if (b.mode === 'folder') {
+        const p = String(b.path ?? '');
+        if (!p.startsWith('/') && !/^[A-Za-z]:[\\/]/.test(p)) throw new Error('path must be absolute');
+        const ws = { id: `demo-ws-${demoWorkspaces.length + 1}`, name: p.split(/[\\/]/).filter(Boolean).pop() ?? p };
+        demoWorkspaces.push(ws);
+        return { id: ws.id, workspace: ws, existing: false };
+      }
+      throw new Error('bad request');
+    }
     case 'GET /api/prompts':
       return c.prompts;
     case 'POST /api/session':
-      return { handle: 'demo-new', sent: true };
+    {
+      // Same contract as the bridge: first prompt = free text (promptText), at most 2000 chars; empty = start without one
+      if (b.promptText != null && (typeof b.promptText !== 'string' || b.promptText.length > 2000)) throw new Error('bad session request: promptText');
+      const text = String(b.promptText ?? '').replace(/\s+/g, ' ').trim();
+      const handle = `demo-new-${demoSessions.size + 1}`;
+      demoSessions.set(handle, text);
+      return { handle, sent: !!text };
+    }
     default:
       throw new Error(`demo: ${method} ${pathname}`);
   }

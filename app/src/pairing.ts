@@ -80,3 +80,38 @@ export async function resolveBase(p: Pairing, ms = 5000): Promise<string | null>
   for (const b of p.bases) if (await alive(b, ms)) return b;
   return null;
 }
+
+// QR 自動ペアリング: URL の #pair=<code>(推奨・サーバーやログに残らない)または ?pair=<code> から接続コードを取り出す。
+// evenhub qr は & を &amp; にすることがあるので "amp;pair" も受ける。値は URL デコード済み(二重エンコードも1回だけ解く)。
+// found: pair パラメータが URL に存在した(=アドレスバーから消す必要がある)  /  value: デコード済みの値(無ければ null)
+// search: pair を除いた残りのクエリ("" か "?a=b")。ハッシュの pair は常に捨てる想定(呼び出し側で location.pathname + search に置換)
+export type PairParam = { found: boolean; value: string | null; search: string };
+
+const PAIR_KEYS = ['pair', 'amp;pair'];
+
+function decodeOnce(v: string): string {
+  if (!/%[0-9a-f]{2}/i.test(v)) return v;
+  try {
+    return decodeURIComponent(v);
+  } catch {
+    return v;
+  }
+}
+
+export function extractPairParam(hash: string, search: string): PairParam {
+  const h = new URLSearchParams((hash || '').replace(/^#/, ''));
+  const q = new URLSearchParams((search || '').replace(/^\?/, ''));
+  let found = false;
+  let value: string | null = null;
+  for (const src of [h, q]) {
+    for (const k of PAIR_KEYS) {
+      if (!src.has(k)) continue;
+      found = true;
+      const v = decodeOnce((src.get(k) ?? '').trim());
+      if (value == null && v) value = v;
+    }
+  }
+  for (const k of PAIR_KEYS) q.delete(k);
+  const rest = q.toString();
+  return { found, value, search: rest ? `?${rest}` : '' };
+}

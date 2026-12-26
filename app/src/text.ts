@@ -42,3 +42,21 @@ export function tailRows(s: string, maxRows: number): string {
   }
   return out.join('\n');
 }
+
+// 使用量(GET /api/usage): rateLimits には設定フラグ等も混ざるので provider を持つ項目だけを使う。
+// status が ok のものは 5h / 週の使用率とリセット時刻、それ以外は unavailable に集める
+type UsageLimit = { usedPercent: number; resetDescription: string } | null | undefined;
+type UsageEntry = { provider?: string; status?: string; session?: UsageLimit; weekly?: UsageLimit };
+
+export function usageRows(u: Record<string, unknown>, labels: { weekly: string; noInfo: string }) {
+  const all = Object.entries(u ?? {}).filter((e): e is [string, UsageEntry] => !!e[1] && typeof e[1] === 'object' && 'provider' in e[1]);
+  const rows = all
+    .filter(([, v]) => v.status === 'ok')
+    .map(([name, v]) => {
+      const s = v.session ? `5h ${v.session.usedPercent}% (${v.session.resetDescription})` : '';
+      const w = v.weekly ? `${labels.weekly} ${v.weekly.usedPercent}% (${v.weekly.resetDescription})` : '';
+      return { name, text: [s, w].filter(Boolean).join(' / ') || labels.noInfo };
+    });
+  const unavailable = all.filter(([, v]) => v.status !== 'ok').map(([name]) => name);
+  return { rows, unavailable };
+}

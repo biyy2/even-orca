@@ -7,12 +7,15 @@
     <style>
       body { font: 15px/1.5 -apple-system, sans-serif; margin: 16px; background: #111; color: #eee; }
       label { display: block; margin-top: 12px; font-size: 13px; color: #aaa; }
+      select { width: 100%; box-sizing: border-box; padding: 8px; font-size: 14px; background: #222; color: #eee; border: 1px solid #444; border-radius: 6px; }
       input { width: 100%; box-sizing: border-box; padding: 8px; font-size: 14px; background: #222; color: #eee; border: 1px solid #444; border-radius: 6px; }
       button { margin-top: 14px; padding: 10px 16px; font-size: 15px; border: 0; border-radius: 6px; background: #3a7; color: #fff; }
       pre { white-space: pre-wrap; word-break: break-all; background: #1b1b1b; padding: 10px; border-radius: 6px; font-size: 12px; }
       .box { background: #1b1b1b; padding: 6px 10px; border-radius: 6px; }
       button:disabled { opacity: 0.35; }
       a { color: #7cd; }
+      .small { margin-top: 6px; padding: 7px 12px; font-size: 13px; background: #555; }
+      .hint { font-size: 12px; color: #888; margin: 2px 0 0; }
       label.opt { display: flex; align-items: center; gap: 8px; color: #ddd; font-size: 14px; }
       label.opt input { width: auto; }
     </style>
@@ -41,7 +44,26 @@
     </form>
     <label data-i18n="optTitle"></label>
     <label class="opt"><input type="checkbox" id="optConfirm" /><span data-i18n="optConfirm"></span></label>
-    <label class="opt"><input type="checkbox" id="optMenu" /><span data-i18n="optMenu"></span></label>
+    <label data-i18n="defaultWsTitle"></label>
+    <select id="defaultWorkspace"><option value=""></option></select>
+    <p class="hint" data-i18n="defaultWsHint"></p>
+    <label data-i18n="wsCreateTitle"></label>
+    <div class="box">
+      <label style="margin-top:2px" data-i18n="wsRepoLabel"></label>
+      <select id="wsRepo"></select>
+      <input id="wsName" data-i18n-ph="wsNamePh" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin-top:6px" />
+      <button type="button" id="wsCreate" class="small" data-i18n="wsCreate"></button>
+      <p class="hint" data-i18n="wsWorktreeHelp"></p>
+      <label data-i18n="wsFolderLabel"></label>
+      <input id="wsPath" placeholder="C:\Users\me\project" autocomplete="off" autocapitalize="off" spellcheck="false" />
+      <select id="wsKind" style="margin-top:6px">
+        <option value="folder" data-i18n="wsKindFolder"></option>
+        <option value="git" data-i18n="wsKindGit"></option>
+      </select>
+      <button type="button" id="wsAdd" class="small" data-i18n="wsAdd"></button>
+      <p class="hint" data-i18n="wsFolderHelp"></p>
+      <div id="wsMsg" style="font-size:12px;margin-top:6px;word-break:break-all"></div>
+    </div>
     <label data-i18n="orderTitle"></label>
     <div id="orderList" class="box">…</div>
     <label data-i18n="hiddenTitle"></label>

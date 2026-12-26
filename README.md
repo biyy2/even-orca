@@ -8,22 +8,35 @@ Originally based on 2ero20ne/orca-glass.
 
 Even Orca is **self-hosted, Windows + Tailscale only** by design. For security it intentionally **disables** cloudflared / Cloudflare Quick Tunnels, ntfy.sh, any other public tunnel and any non-Tailscale LAN connection. The bridge listens only on loopback and your Tailscale IP, and the app only accepts Tailscale addresses. The phone and the PC must be on the same tailnet. macOS/Linux may still run the bridge, but they are not what this project is tested on.
 
-Even Orca is for local / self-hosted personal use only and is **not published on the Even Hub Store**. The primary, recommended way to run it on G2 is **Even Hub Prototype Mode**: the phone loads the app straight from your PC over Tailscale via a QR code.
+Even Orca is for local / self-hosted personal use only and is **not published on the Even Hub Store**. The primary, recommended way to run it on G2 is **Even Hub Prototype Mode**: the phone loads the app straight from your PC over Tailscale, and a QR code pairs it automatically.
 
 ## Features
 
-- **Orca chat + terminal sessions** — lists terminal agents *and* Orca chat sessions together, shows which are waiting for you (●) and the latest answer (tool output and thinking are filtered out).
-- **Reply** — one-tap templates, or **1-click inline push-to-talk voice**: click to start, click to stop, check the transcript on the glasses and send. The thread screen is not cleared while you talk. Transcription runs on your own PC with whisper.cpp.
+- **Orca chat + terminal sessions** — lists terminal agents *and* Orca chat sessions together, shows which are waiting for you (●) and the latest answer (tool output and thinking are filtered out). Divider lines are stripped, and Antigravity thought / tool / status lines are removed.
+- **Reply by voice in one click** — click a thread to start recording, click again to stop, check the transcript on the glasses and send it. The thread stays on screen while you talk. Transcription runs on your own PC with whisper.cpp. If **Confirm before sending** is on in the phone page, the transcript waits for one more click. Quick replies are only a fallback, used when PC voice (whisper) is not available.
 - **Whisper auto language detection** — `auto` by default, so you can speak any language Whisper supports. This needs a **multilingual** model (not `*.en`). Pin a language with `WHISPER_LANG` or the `stt` map in `bridge/config.json`.
-- **Session hide / restore and custom ordering** — on the glasses, long-press a session or open **⚙ Manage sessions** (move up/down, hide from G2, restore hidden sessions, close terminal). The phone settings page has the same order list and a hidden list with restore. "Hide" only removes the session from the G2 list; the Orca session is kept.
-- **New session** — pick workspace, agent, model and a first prompt. Supported agents: `claude`, `codex`, `antigravity` (`agy`), `gemini`, `copilot`, `cursor` (`cursor-agent`); edit the list in `bridge/config.json` / `bridge/config.local.json`. The bridge **auto-detects which of these CLIs are installed on your PC** (PATH plus the usual per-user install dirs; launcher stubs such as VS Code's `copilot-shim` are ignored) and only offers those. **Models are discovered live on your PC, never hard-coded**: the bridge asks `orca agent models` (claude, codex, antigravity, …) and falls back to the CLI's own list command (`agy models`); a CLI that cannot list models, or a probe that fails or times out, offers just `default`. Results are cached for 5 minutes and refreshed in the background (on bridge start and when + New Session opens), so new models appear without a config change and G2 never waits on a slow CLI.
-- **Usage display** — Even Orca does not impose any usage limit. It simply shows, on the glasses, the 5-hour / weekly remaining subscription rate limits that Orca (`orca account list`) reports for providers that expose them (such as Claude Code or Codex).
-- **Automatic UI language** — the phone page and the G2 menus follow your phone's OS language: English, 한국어, 日本語, 简体中文, Español, Français or Deutsch (anything else falls back to English). There is no language picker; reply templates and prompts switch with the language.
+- **Hide, delete and ordering** — on the phone page, every session has up / down and **Hide**; terminal sessions also have **Delete** (confirmed first, closes the terminal). Hidden sessions can be restored one by one or all at once. On the glasses, long-press a session to move it up / down, hide it, or close a terminal. "Hide" only removes the session from the G2 list; the Orca session is kept.
+- **New session** — pick a workspace, an agent, a model, then speak an optional first prompt (you can also start without one). A single click never leaves the voice step; double-click goes back. Agents that Orca can launch are started with `orca agent launch`, so they follow Orca's Chat | CLI setting; other agents open a visible terminal. The supported agents are `claude`, `codex`, `antigravity` (`agy`), `gemini`, `copilot` and `cursor` (`cursor-agent`); edit the list in `bridge/config.json` / `bridge/config.local.json`. The bridge **auto-detects which of these CLIs are installed on your PC** and only offers those. **Models are discovered live on your PC, never hard-coded**, and cached for 5 minutes.
+- **Default workspace** — choose a default workspace on the phone page and **+ New session** on the glasses skips the workspace picker. Choose **Ask on G2** to see the picker again.
+- **Workspaces from the phone** — **New worktree** creates a git worktree in a git project that Orca already knows (`orca worktree create`). **Add existing folder** registers a folder that already exists on the PC, by its absolute path (`orca repo add`); it does not clone a remote URL. The *Git repository* / *Plain folder* choice only tells Orca what kind of folder it is.
+- **QR auto-pairing** — `npm run qr` (on Windows, double-click `scripts\windows\qr.bat`) starts the bridge if needed and prints a QR code. Scan it in the Even app with Prototype Mode and Even Orca saves the bridge URL and token by itself. Manual pairing with `npm run pair` still works.
+- **Quiet on Windows** — child processes (Orca, Tailscale, whisper, the background daemon) start hidden, so no console windows flash.
+- **Automatic UI language** — the phone page and the G2 menus follow your phone's OS language: English, 한국어, 日本語, 简体中文, Español, Français or Deutsch (anything else falls back to English). There is no language picker.
 
 ```
 G2 ⇄ Even app (Even Orca) ⇄ Tailscale (tailnet only) ⇄ bridge on your PC ⇄ orca CLI
                      http://100.x.y.z:8787  and/or  https://<pc>.<tailnet>.ts.net  (tailscale serve)
 ```
+
+## Recent changes
+
+- **New session flow** — workspace → agent → model → optional voice first prompt. The preset start prompts were removed. Single click no longer leaves the flow, double-click goes back, and a short guard ignores stale clicks.
+- **Sessions launch like Orca** — `orca agent launch` follows Orca's Chat | CLI setting; agents Orca cannot launch fall back to a terminal.
+- **Voice from the thread** — one click on a thread starts inline voice. The quick-reply menu option was removed; the reply list only appears when PC voice is unavailable.
+- **Phone page reorganized** — the Usage section and the G2 *Usage* and *Manage sessions* entries were removed. Hide / delete / ordering are managed from the phone page (and long-press on G2).
+- **Workspace management** — default workspace selector, new worktrees and adding existing folders from the phone page.
+- **QR auto-pairing** — `npm run qr` / `scripts\windows\qr.bat`.
+- **Cleaner G2 text and hidden processes** — divider lines and Antigravity thought / tool / status lines are stripped from the session view; Windows child processes start hidden.
 
 ## Setup (self-hosted — Even Hub Prototype Mode)
 
@@ -33,19 +46,9 @@ G2 ⇄ Even app (Even Orca) ⇄ Tailscale (tailnet only) ⇄ bridge on your PC �
 2. Clone this repository, then `npm install --prefix app` and `npm run doctor`.
 3. Build the app bundle: `npm run build:app` (runs `tsc`, `vite build`, writes the allow-list into the git-ignored `app/app.personal.json`, then `evenhub pack` → `app/even-orca.ehpk`).
 4. Start the bridge: `npm start` (foreground) or `npm run bg:start` (hidden background process).
-5. **Launch in Prototype Mode (primary).** In `app/`, generate a QR code that points to your PC's Tailscale bridge URL:
+5. **Launch in Prototype Mode (primary).** Run `npm run qr` (Windows: double-click `scripts\windows\qr.bat`). It starts the bridge if needed and prints a QR code that points to your PC's Tailscale bridge URL. On the phone, enable **Prototype Mode** in the Even app / Even Hub and scan the QR code. Even Orca opens straight from your local PC over Tailscale, and the bridge URL and token are saved automatically.
 
-   ```
-   npx evenhub qr -u http://<your-tailscale-ip>:8787/
-   ```
-
-   or, if you use `tailscale serve`:
-
-   ```
-   npx evenhub qr -u https://<pc>.<tailnet>.ts.net:8443/
-   ```
-
-   Do not pass `-e` if you want the QR code printed directly in the terminal (`-e` opens it in an external program). On the phone, enable **Prototype Mode** in the Even app / Even Hub and scan the QR code. Even Orca launches directly from your local PC over Tailscale.
+   *Manual alternative:* in `app/`, `npx evenhub qr -u http://<your-tailscale-ip>:8787/` (or `https://<pc>.<tailnet>.ts.net:8443/` with `tailscale serve`). Do not pass `-e` if you want the QR code printed directly in the terminal (`-e` opens it in an external program). This QR does not pair automatically: paste the pairing code from `npm run pair` in the app.
 
    *Optional alternative:* sideload the self-built `app/even-orca.ehpk` via the Even Hub developer flow. Prototype Mode is the primary local workflow. Details: [docs/WINDOWS.md](docs/WINDOWS.md).
 6. `npm run pair` prints the Tailscale URL(s), the token and a pairing code (`eho2.…`). Paste the code into Even Orca on the phone — or enter the URL and token by hand.
@@ -63,11 +66,15 @@ Windows details, Task Scheduler autostart, `tailscale serve` for HTTPS, and voic
 | Your tailnet only (Tailscale) | Bridge traffic between the phone and your PC. The bridge listens on the Tailscale IP + loopback (never `0.0.0.0`), rejects peers outside `100.64.0.0/10`, and every API call requires your token. |
 | Nowhere | Voice. Audio is transcribed locally by whisper.cpp (optional). |
 
-The app only accepts Tailscale addresses (`100.64.0.0/10` or `*.ts.net`) as bridge URLs. Only fixed templates and text you confirm on the glasses are ever typed into your agents.
+The app only accepts Tailscale addresses (`100.64.0.0/10` or `*.ts.net`) as bridge URLs. Only text you confirm on the glasses (or pick from the fallback quick replies) is ever typed into your agents.
 
 ## Requirements
 
 Windows 10/11 (macOS / Linux for the bridge only, untested); Node.js 20+; Orca (running); Tailscale. Voice is optional: `whisper-cli` (whisper.cpp) + a multilingual model (`npm run get-model` fetches large-v3-turbo-q5_0, ~550 MB). Without them everything except voice replies works.
+
+## Open source
+
+Even Orca is open source under the **MIT License**. If you want different behavior or extra features, feel free to fork the repository and customize it for your own workflow.
 
 ## License
 

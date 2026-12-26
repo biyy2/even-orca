@@ -9,12 +9,13 @@
   "scripts": {
     "start": "node scripts/start.mjs",
     "pair": "node scripts/pair.mjs",
+    "qr": "node scripts/qr.mjs",
     "doctor": "node scripts/doctor.mjs",
     "get-model": "node scripts/get-model.mjs",
     "build:app": "node scripts/build-app.mjs",
     "bg:start": "node scripts/daemon.mjs start",
     "bg:stop": "node scripts/daemon.mjs stop",
     "bg:status": "node scripts/daemon.mjs status",
-    "test": "node --test test/app.test.mjs test/bridge.test.mjs"
+    "test": "node --test test/app.test.mjs test/bridge.test.mjs test/screen.test.mjs test/newsession.test.mjs test/pair.test.mjs test/workspaces.test.mjs test/webview.test.mjs"
   }
 }

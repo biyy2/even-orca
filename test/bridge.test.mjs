@@ -21,7 +21,7 @@ test('findOrca returns a string and never a .cmd wrapper', () => {
 });
 
 test('isTailscaleV4 covers 100.64.0.0/10 only', () => {
-  assert.ok(isTailscaleV4('100.101.102.103'));
+  assert.ok(isTailscaleV4('100.64.0.11'));
   assert.ok(isTailscaleV4('100.64.0.1'));
   assert.ok(isTailscaleV4('100.127.255.254'));
   assert.ok(!isTailscaleV4('100.128.0.1'));
@@ -156,7 +156,7 @@ test('regression: normalization never lets a malformed chat handle through', asy
   }
   assert.equal(calls.length, 0);
   // ターミナルのハンドルはそのまま
-  assert.equal(normalizeHandle('term_aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'), 'term_aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+  assert.equal(normalizeHandle('term_8933d5af-a4e0-44b6-ae7a-814dd809974a'), 'term_8933d5af-a4e0-44b6-ae7a-814dd809974a');
 });
 
 test('hasNumberedMenu is false for chats without calling orca', async () => {
@@ -205,7 +205,7 @@ import { checkHandle, closeTerminal } from '../bridge/orca.mjs';
 import * as hidden from '../bridge/hidden.mjs';
 import { buildProviders, createModelCatalog, detectCli, parseModelList, parseOrcaModels, sessionCommand, validateAgents } from '../bridge/providers.mjs';
 
-const TERM = 'term_bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const TERM = 'term_4dc36353-0195-4386-91cc-46a1bbbc2e11';
 
 test('hide / unhide / unhide-all persist to a local file and filter the thread list', () => {
   const dir = mkdtempSync(join(tmpdir(), 'even-orca-hidden-'));
@@ -608,6 +608,7 @@ test('bridge: /api/session rejects bad input with specific 400s and /api/provide
   const child = spawn(process.execPath, [(await import('node:url')).fileURLToPath(new URL('../bridge/server.mjs', import.meta.url))], {
     env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', EHO_TOKEN: token },
     stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: true,
   });
   try {
     await new Promise((res, rej) => {
@@ -625,6 +626,11 @@ test('bridge: /api/session rejects bad input with specific 400s and /api/provide
       [{ agent: undefined }, /unknown agent/],
       [{ prompt: 99 }, /unknown prompt|not installed/],
       [{ prompt: 'x' }, /unknown prompt|not installed/],
+      // free-text first prompt (promptText) is validated before anything is launched
+      [{ prompt: undefined, promptText: 123 }, /promptText must be a string/],
+      [{ prompt: undefined, promptText: { x: 1 } }, /promptText must be a string/],
+      [{ prompt: undefined, promptText: 'a'.repeat(2001) }, /promptText is too long/],
+      [{ prompt: 0, promptText: 'hello' }, /either prompt or promptText/],
       [{ model: 'x; calc' }, /invalid model|not installed/],
       [{ model: 'no-such-model' }, /unknown model|not installed/],
       [{ workspaceId: '' }, /missing workspace|not installed/],
@@ -648,4 +654,48 @@ test('bridge: /api/session rejects bad input with specific 400s and /api/provide
   } finally {
     child.kill();
   }
+});
+
+// ---- Free-text first prompt for + New Session (spoken on the G2) ----
+import { cleanPromptText, MAX_PROMPT_CHARS, startSession } from '../bridge/orca.mjs';
+
+test('cleanPromptText: strings only, control characters and newlines become spaces, length-limited, empty = no prompt', () => {
+  assert.equal(cleanPromptText(undefined), null);
+  assert.equal(cleanPromptText(null), null);
+  assert.equal(cleanPromptText(''), null);
+  assert.equal(cleanPromptText('  \n\t '), null);
+  assert.equal(cleanPromptText('  ログイン画面を作って  '), 'ログイン画面を作って');
+  assert.equal(cleanPromptText('line1\r\nline2\u001b[2Jline3\u0000x\u2028y'), 'line1 line2 [2Jline3 x y');
+  assert.equal(cleanPromptText('a'.repeat(MAX_PROMPT_CHARS)).length, MAX_PROMPT_CHARS);
+  for (const bad of [123, true, {}, [], ['x']]) assert.throws(() => cleanPromptText(bad), (e) => e.status === 400 && /must be a string/.test(e.message), String(bad));
+  assert.throws(() => cleanPromptText('a'.repeat(MAX_PROMPT_CHARS + 1)), (e) => e.status === 400 && /too long/.test(e.message));
+});
+
+test('sendToThread on a terminal passes the text as ONE argv entry --text=<text> (a leading dash is not a flag, no shell)', async () => {
+  const calls = mockOrca(() => ({}));
+  const evil = '--rm -rf $(calc) "; & | x';
+  await sendToThread('term_12345678-aaaa', evil, true);
+  assert.deepEqual(calls[0], ['terminal', 'send', '--terminal', 'term_12345678-aaaa', `--text=${evil}`, '--enter', '--json']);
+});
+
+test('startSession creates the terminal, waits for the TUI, then sends the cleaned first prompt', async () => {
+  const calls = mockOrca((args) => {
+    if (args[1] === 'create') return { terminal: { handle: 'term_12345678-bbbb' } };
+    if (args[1] === 'wait') return { wait: { satisfied: true } };
+    if (args[1] === 'read') return { terminal: { tail: ['> '] } };
+    return {};
+  });
+  const r = await startSession({ workspaceId: 'ws1', command: 'claude', prompt: ' -fix the\nbug\u001b ' });
+  assert.deepEqual(r, { handle: 'term_12345678-bbbb', sent: true });
+  assert.deepEqual(calls.map((c) => c.slice(0, 2).join(' ')), ['terminal create', 'terminal wait', 'terminal read', 'terminal send']);
+  assert.deepEqual(calls[3], ['terminal', 'send', '--terminal', 'term_12345678-bbbb', '--text=-fix the bug', '--enter', '--json']);
+});
+
+test('startSession: no prompt = just create; an invalid prompt is rejected BEFORE a terminal is created', async () => {
+  let calls = mockOrca(() => ({ terminal: { handle: 'term_12345678-cccc' } }));
+  assert.deepEqual(await startSession({ workspaceId: 'ws1', command: 'claude', prompt: '' }), { handle: 'term_12345678-cccc', sent: false });
+  assert.equal(calls.length, 1);
+  calls = mockOrca(() => ({ terminal: { handle: 'term_x' } }));
+  await assert.rejects(startSession({ workspaceId: 'ws1', command: 'claude', prompt: 'x'.repeat(MAX_PROMPT_CHARS + 1) }), /too long/);
+  assert.equal(calls.length, 0);
 });
