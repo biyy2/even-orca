@@ -1,6 +1,6 @@
 # Even Orca
 
-[日本語](README.ja.md)
+English | [한국어](README.ko.md) | [日本語](README.ja.md)
 
 Control [Orca](https://github.com/stablyai/orca) agent sessions from **Even Realities G2** glasses.
 

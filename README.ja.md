@@ -1,6 +1,6 @@
 # Even Orca
 
-[English](README.md)
+[English](README.md) | [한국어](README.ko.md) | 日本語
 
 **Even Realities G2** から、[Orca](https://github.com/stablyai/orca) のエージェントを見る・返信する・起動するアプリです。
 
