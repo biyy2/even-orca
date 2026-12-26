@@ -1,6 +1,6 @@
 # Even Orca on Windows (Tailscale-only)
 
-Even Orca is self-hosted and Windows + Tailscale only. cloudflared, public tunnels, ntfy.sh and non-Tailscale LAN connections are intentionally disabled. Because `app/app.json` ships with an empty network allow-list, you must build your own Even Hub package (section 6).
+Even Orca is self-hosted and Windows + Tailscale only. cloudflared, public tunnels, ntfy.sh and non-Tailscale LAN connections are intentionally disabled. It is for local / self-hosted personal use only and is not published on the Even Hub Store; the primary way to run it on G2 is **Even Hub Prototype Mode** (section 6). Because `app/app.json` ships with an empty network allow-list, you must build the app yourself first.
 
 ## 1. Prerequisites
 - Node.js 20+, Orca (CLI at `%LOCALAPPDATA%\Programs\orca\resources\bin\orca.exe`, auto-detected; override with `ORCA_BIN`), Tailscale (logged in).
@@ -51,12 +51,26 @@ STT language defaults to **`auto`** (whisper detects the spoken language; needs 
 ## Orca chat sessions
 `/api/threads` lists terminal agents *and* Orca chat sessions (`orca agent list`, `kind: chat`), newest first; each item has `kind: "chat" | "terminal"`. Chat handles are `chat:<orca_session_id>`. Reading uses `orca agent read` (last few messages, tool calls dropped); replying (preset, voice or text) uses `orca agent send`, which queues behind a running turn. Digit-only presets ("1/2/3") are for terminal menus and are refused for chats.
 
-## 6. Personal Even Hub package
+## 6. Run on G2: Even Hub Prototype Mode (primary)
 `npm run build:app` → `app/even-orca.ehpk` (package id `com.biyy2.evenorca`, override with `EHO_PACKAGE_ID`; name `Even Orca`, override with `EHO_APP_NAME`). The network whitelist is generated at build time from the detected Tailscale addresses into `app/app.personal.json` (git-ignored); the token is never included. Add more origins with `EHO_EXTRA_WHITELIST=https://a.ts.net,http://100.x.y.z:8787`.
 
 The public `app/app.json` has an empty allow-list on purpose, so this self-build step is required; there is no shared prebuilt package.
 
-Load on Even Hub / G2: use the Even Hub developer flow for a private/side-loaded `.ehpk` (Even App → developer / Even Hub → upload or scan `.ehpk`; or `npx evenhub qr` from `app/` for a dev URL while testing). Then open **Even Orca** on the phone, paste the code from `npm run pair`, tap *Save and reconnect*.
+Load on Even Hub / G2 with **Prototype Mode** (primary, recommended):
+1. `npm run build:app`, then start the bridge (`npm start` or `npm run bg:start`).
+2. In `app/`, generate the QR code pointing to your PC's Tailscale bridge URL:
+   ```
+   npx evenhub qr -u http://<your-tailscale-ip>:8787/
+   ```
+   or, with `tailscale serve` (section 3):
+   ```
+   npx evenhub qr -u https://<pc>.<tailnet>.ts.net:8443/
+   ```
+   Do not pass `-e` if you want the QR code printed directly in the terminal (`-e` opens it in an external program).
+3. On the phone, enable **Prototype Mode** in the Even app / Even Hub and scan the QR code. Even Orca launches directly from your local PC over Tailscale.
+4. Open **Even Orca**, paste the code from `npm run pair`, tap *Save and reconnect*.
+
+Optional alternative: sideload the self-built `app/even-orca.ehpk` via the Even Hub developer flow (Even App → developer / Even Hub → upload `.ehpk`). Prototype Mode is the primary local workflow.
 
 ## Session hide / restore and ordering
 State lives in `bridge/hidden.json` and `bridge/order.json` (both git-ignored; hiding only removes a session from the G2 list, the Orca session is untouched). Manage it on the glasses (long-press a session, or **⚙ Manage sessions**: move up/down, hide, restore) or in the phone settings (order list, hidden list with restore).
