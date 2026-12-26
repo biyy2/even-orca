@@ -51,6 +51,8 @@ G2 ⇄ Even app (Even Orca) ⇄ Tailscale (tailnet only) ⇄ bridge on your PC �
    *수동 방법:* `app/`에서 `npx evenhub qr -u http://<your-tailscale-ip>:8787/`를 실행합니다(`tailscale serve`를 쓰면 `https://<pc>.<tailnet>.ts.net:8443/`). QR 코드를 터미널에 바로 출력하려면 `-e`를 넣지 마세요(`-e`는 외부 프로그램으로 엽니다). 이 QR은 자동 페어링되지 않으므로, `npm run pair`의 페어링 코드를 앱에 직접 붙여넣어야 합니다.
 
    *선택적 대안:* 직접 빌드한 `app/even-orca.ehpk`를 Even Hub 개발자 방식으로 사이드로드할 수도 있습니다. 로컬 환경의 기본 방식은 프로토타입 모드입니다. 자세한 내용: [docs/WINDOWS.md](docs/WINDOWS.md).
+
+   *데스크톱 런처(첫 실행 후 권장):* `npm run qr`를 처음 실행하면(또는 `scripts\windows\qr.bat`을 더블클릭하면) 바탕화면에 더블클릭으로 실행하는 런처를 자동으로 만듭니다. Windows에서는 `EvenOrca-QR.bat`, macOS에서는 `EvenOrca-QR.command`입니다. 같은 이름의 파일이 이미 있으면 절대 덮어쓰지 않습니다. 그 뒤로는 바탕화면의 런처를 더블클릭하면 필요할 때 브리지를 시작하고 페어링 QR을 표시하므로, `npm start`나 `npm run pair`를 직접 실행할 필요가 없습니다(두 명령도 대안으로 계속 사용할 수 있습니다). 런처에는 프로젝트 폴더의 절대 경로가 들어 있으므로, 프로젝트 폴더를 옮기면 런처를 삭제한 뒤 `npm run qr`를 한 번 실행해 다시 만드세요. Windows에서는 바탕화면이 OneDrive로 연결되어 있을 수 있는데, 실제 바탕화면 폴더는 자동으로 감지됩니다.
 6. `npm run pair`를 실행하면 Tailscale URL, 토큰, 페어링 코드(`eho2.…`)가 출력됩니다. 코드를 휴대폰의 Even Orca에 붙여넣거나, URL과 토큰을 직접 입력합니다.
 
 토큰은 처음 실행할 때 `bridge/.token`(git에서 제외됨)에 생성됩니다. 장비별 Tailscale 주소는 실행 시점에 감지되며 커밋되지 않습니다.

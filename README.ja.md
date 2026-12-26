@@ -50,6 +50,8 @@ G2 ⇄ Even アプリ(Even Orca) ⇄ Tailscale(tailnet 内のみ) ⇄ PC の中�
    *手動の方法:* `app/` で `npx evenhub qr -u http://<your-tailscale-ip>:8787/` を実行します(`tailscale serve` を使う場合は `https://<pc>.<tailnet>.ts.net:8443/`)。QR コードをターミナルにそのまま表示したいときは `-e` を付けないでください(`-e` は外部プログラムで開きます)。この QR は自動ではペアリングされないので、`npm run pair` のペアリングコードをアプリに貼り付けます。
 
    *任意の代替手段:* 自分でビルドした `app/even-orca.ehpk` を Even Hub の開発者向け手順でサイドロードすることもできます。ローカル運用の基本はプロトタイプモードです。詳細は [docs/WINDOWS.md](docs/WINDOWS.md)。
+
+   *デスクトップの起動ファイル(初回実行後の推奨):* `npm run qr` を初めて実行すると(または `scripts\windows\qr.bat` をダブルクリックすると)、デスクトップにダブルクリックで使える起動ファイルを自動で作成します。Windows は `EvenOrca-QR.bat`、macOS は `EvenOrca-QR.command` です。同じ名前のファイルが既にある場合は上書きしません。以降は、デスクトップの起動ファイルをダブルクリックするだけで、必要なら中継サーバを起動してペアリング用 QR コードを表示します。そのため `npm start` や `npm run pair` を手で実行する必要はありません(どちらも代替手段としてそのまま使えます)。起動ファイルにはプロジェクトフォルダの絶対パスが含まれるため、プロジェクトフォルダを移動したら起動ファイルを削除し、`npm run qr` を一度実行して作り直してください。Windows ではデスクトップが OneDrive にリダイレクトされていることがありますが、実際のデスクトップフォルダは自動で検出されます。
 6. `npm run pair` で Tailscale の URL・トークン・接続コード(`eho2.…`)が出ます。コードをスマホの Even Orca に貼り付けるか、URL とトークンを手で入力します
 
 トークンは初回起動時に `bridge/.token`(git 管理外)へ生成されます。Tailscale のアドレスは実行時に検出し、コミットされません。

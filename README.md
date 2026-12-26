@@ -51,6 +51,8 @@ G2 ⇄ Even app (Even Orca) ⇄ Tailscale (tailnet only) ⇄ bridge on your PC �
    *Manual alternative:* in `app/`, `npx evenhub qr -u http://<your-tailscale-ip>:8787/` (or `https://<pc>.<tailnet>.ts.net:8443/` with `tailscale serve`). Do not pass `-e` if you want the QR code printed directly in the terminal (`-e` opens it in an external program). This QR does not pair automatically: paste the pairing code from `npm run pair` in the app.
 
    *Optional alternative:* sideload the self-built `app/even-orca.ehpk` via the Even Hub developer flow. Prototype Mode is the primary local workflow. Details: [docs/WINDOWS.md](docs/WINDOWS.md).
+
+   *Desktop launcher (recommended after the first run):* the first time `npm run qr` runs (or `scripts\windows\qr.bat` is double-clicked), it automatically creates a double-clickable launcher on your Desktop: `EvenOrca-QR.bat` on Windows, `EvenOrca-QR.command` on macOS. An existing file with that name is never overwritten. From then on, double-click the Desktop launcher to start the bridge if needed and show the pairing QR, so you do not need to run `npm start` or `npm run pair` by hand (both remain available as alternatives). The launcher contains the absolute path of this project folder, so if you move the project, delete the launcher and run `npm run qr` once to recreate it. On Windows the Desktop may be redirected to OneDrive; the real Desktop folder is detected automatically.
 6. `npm run pair` prints the Tailscale URL(s), the token and a pairing code (`eho2.…`). Paste the code into Even Orca on the phone — or enter the URL and token by hand.
 
 The token is generated at first run into `bridge/.token` (git-ignored). Machine-specific Tailscale addresses are detected at run time and never committed.

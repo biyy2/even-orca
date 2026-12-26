@@ -16,6 +16,6 @@
     "bg:start": "node scripts/daemon.mjs start",
     "bg:stop": "node scripts/daemon.mjs stop",
     "bg:status": "node scripts/daemon.mjs status",
-    "test": "node --test test/app.test.mjs test/bridge.test.mjs test/screen.test.mjs test/newsession.test.mjs test/pair.test.mjs test/workspaces.test.mjs test/webview.test.mjs"
+    "test": "node --test test/app.test.mjs test/bridge.test.mjs test/screen.test.mjs test/newsession.test.mjs test/pair.test.mjs test/workspaces.test.mjs test/webview.test.mjs test/desktop-launcher.test.mjs"
   }
 }

@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as secrets from '../bridge/secrets.mjs';
 import { connectionInfo } from '../bridge/tailscale.mjs';
+import { ensureDesktopLauncher } from './desktop-launcher.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
@@ -72,3 +73,11 @@ if (process.stdout.isTTY) art = art.map((l, i) => (i === 0 && /^\u2584+$/.test(l
 console.log(`\n${art.join('\n')}\n`);
 console.log('Scan this QR code in the Even app -> Even Hub Prototype Mode (bridge URL and token sync automatically).');
 console.log(`Bridge: ${started ? 'started' : 'running'} on port ${PORT}.`);
+
+// 5. One-time convenience: a double-clickable launcher on the Desktop (never overwrites an existing file)
+try {
+  const launcher = await ensureDesktopLauncher();
+  if (launcher.created) console.log(`Created a desktop launcher: ${launcher.path} (double-click it next time to show this QR).`);
+} catch {
+  // never let the launcher affect the QR run
+}

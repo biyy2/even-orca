@@ -68,6 +68,8 @@ Load on Even Hub / G2 with **Prototype Mode** (primary, recommended):
 3. On the phone, enable **Prototype Mode** in the Even app / Even Hub and scan the QR code. Even Orca opens straight from your local PC over Tailscale and saves the URL and token automatically, then leaves demo mode and clears the `#pair=` part from the address.
 4. Only if you used the manual QR: open **Even Orca**, paste the code from `npm run pair`, and tap *Save and reconnect*.
 
+**Desktop launcher (created automatically).** The first time `npm run qr` runs (or `scripts\windows\qr.bat` is double-clicked), it creates `EvenOrca-QR.bat` on the Desktop (`EvenOrca-QR.command` on macOS). If a file with that name already exists, it is left untouched and never overwritten. After that, double-click the Desktop launcher to start the bridge if it is not running and show the pairing QR; you do not need to run `npm start` or `npm run pair` by hand (both remain available). The launcher contains the absolute path of the project folder, so if you move the project, delete the launcher and run `npm run qr` once to recreate it. The Desktop folder is found through the Windows shell, so a OneDrive-redirected Desktop is detected automatically.
+
 Optional alternative: sideload the self-built `app/even-orca.ehpk` via the Even Hub developer flow (Even App → developer / Even Hub → upload `.ehpk`). Prototype Mode is the primary local workflow.
 
 ## 7. Sessions, workspaces and new sessions
