@@ -1,6 +1,6 @@
 # Even Orca on Windows (Tailscale-only)
 
-Even Orca is self-hosted and Windows + Tailscale only. cloudflared, public tunnels, ntfy.sh and non-Tailscale LAN connections are intentionally disabled. It is for local / self-hosted personal use only and is not published on the Even Hub Store; the primary way to run it on G2 is **Even Hub Prototype Mode** (section 6). Because `app/app.json` ships with an empty network allow-list, you must build the app yourself first.
+Even Orca is self-hosted and Windows + Tailscale only. cloudflared, public tunnels, ntfy.sh and non-Tailscale LAN connections are intentionally disabled. It is for local / self-hosted personal use only and is not published on the Even Hub Store; the recommended daily-use way to run it on G2 is **Even Hub Private Testing** (section 6), with Prototype Mode for quick local testing. Because `app/app.json` ships with an empty network allow-list, you must build the app yourself first.
 
 ## 1. Prerequisites
 - Node.js 20+, Orca (CLI at `%LOCALAPPDATA%\Programs\orca\resources\bin\orca.exe`, auto-detected; override with `ORCA_BIN`), Tailscale (logged in).
@@ -56,21 +56,29 @@ The phone option **Confirm before sending** applies to both inline voice in a th
 ## Orca chat sessions
 `/api/threads` lists terminal agents *and* Orca chat sessions (`orca agent list`, `kind: chat`), newest first; each item has `kind: "chat" | "terminal"`. Chat handles are `chat:<orca_session_id>`. Reading uses `orca agent read` (last few messages, tool calls dropped); replying by voice uses `orca agent send`, which queues behind a running turn. On the glasses, the divider lines (`────`) are stripped, and for Antigravity the thought, tool and status lines are removed too.
 
-## 6. Run on G2: Even Hub Prototype Mode (primary)
+## 6. Run on G2: Private Testing (recommended) and Prototype Mode (quick testing)
 `npm run build:app` → `app/even-orca.ehpk` (package id `com.biyy2.evenorca`, override with `EHO_PACKAGE_ID`; name `Even Orca`, override with `EHO_APP_NAME`). The network whitelist is generated at build time from the detected Tailscale addresses into `app/app.personal.json` (git-ignored); the token is never included. Add more origins with `EHO_EXTRA_WHITELIST=https://a.ts.net,http://100.x.y.z:8787`.
 
 The public `app/app.json` has an empty allow-list on purpose, so this self-build step is required; there is no shared prebuilt package.
 
-Load on Even Hub / G2 with **Prototype Mode** (primary, recommended):
+### Daily use: Even Hub Private Testing (recommended)
+1. `npm run build:app` produces `app/even-orca.ehpk`. Sign in at https://hub.evenrealities.com, open your project, go to the **Builds** tab and upload `app/even-orca.ehpk`. It appears under **Private builds**.
+2. On the phone, open the Even app → **Even Hub** tab (Developer Mode) → **Me → Apps → Private builds** and tap **Install**.
+3. Start the bridge (`npm start` or `npm run bg:start`) and pair once: run `npm run pair` and paste the pairing code (`eho2.…`) into Even Orca's pairing screen.
+
+Why this suits daily use: the app is installed on your own Even app account and stays in your app list. It does not close like a temporary Prototype Mode session when you switch to another screen in the Even app, and you do not need to re-scan a QR code each time you open it. Even's docs say private builds survive backgrounding only partially, so after a long phone lock you may need to relaunch the app from the phone's app list (no QR needed).
+
+A private build is tied to your own account; each user builds and uploads their own `.ehpk`. After changing the app code, run `npm run build:app` again and upload the new `.ehpk` (bump `version` in `app/app.json` if useful). If the portal rejects the upload with "package_id taken", choose a unique reverse-DNS package id you control, using the `EHO_PACKAGE_ID` environment variable (PowerShell: `$env:EHO_PACKAGE_ID='com.<your-domain>.evenorca'`) or `package_id` in `app/app.json`, then rebuild. Do not hand-edit `app/app.personal.json`: it is regenerated on every build.
+
+### Quick local testing: Prototype Mode
+Load with **Prototype Mode** for quick local testing:
 1. `npm run build:app`, then start the bridge (`npm start` or `npm run bg:start`).
 2. Run `npm run qr` (on Windows you can double-click `scripts\windows\qr.bat`). It starts the bridge if it is not running and prints a QR code. The QR encodes `http://<your-tailscale-ip>:8787/#pair=…`; the URL, pairing code and token are never printed.
    - Manual alternative (no auto-pairing): `npx evenhub qr -u http://<your-tailscale-ip>:8787/` run from `app/`, or with `tailscale serve` (section 3): `npx evenhub qr -u https://<pc>.<tailnet>.ts.net:8443/`. Do not pass `-e` if you want the QR code printed directly in the terminal (`-e` opens it in an external program). With this option you paste the pairing code yourself (step 4).
-3. On the phone, enable **Prototype Mode** in the Even app / Even Hub and scan the QR code. Even Orca opens straight from your local PC over Tailscale and saves the URL and token automatically, then leaves demo mode and clears the `#pair=` part from the address.
+3. On the phone, enable **Prototype Mode** in the Even app / Even Hub and scan the QR code. Even Orca opens straight from your local PC over Tailscale and saves the URL and token automatically, then leaves demo mode and clears the `#pair=` part from the address. Prototype Mode is a temporary session: it closes when you leave the screen or lock the phone, so scan the QR code again next time.
 4. Only if you used the manual QR: open **Even Orca**, paste the code from `npm run pair`, and tap *Save and reconnect*.
 
 **Desktop launcher (created automatically).** The first time `npm run qr` runs (or `scripts\windows\qr.bat` is double-clicked), it creates `EvenOrca-QR.bat` on the Desktop (`EvenOrca-QR.command` on macOS). If a file with that name already exists, it is left untouched and never overwritten. After that, double-click the Desktop launcher to start the bridge if it is not running and show the pairing QR; you do not need to run `npm start` or `npm run pair` by hand (both remain available). The launcher contains the absolute path of the project folder, so if you move the project, delete the launcher and run `npm run qr` once to recreate it. The Desktop folder is found through the Windows shell, so a OneDrive-redirected Desktop is detected automatically.
-
-Optional alternative: sideload the self-built `app/even-orca.ehpk` via the Even Hub developer flow (Even App → developer / Even Hub → upload `.ehpk`). Prototype Mode is the primary local workflow.
 
 ## 7. Sessions, workspaces and new sessions
 

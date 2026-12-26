@@ -8,7 +8,7 @@
 
 Even Orca는 설계상 **셀프 호스팅 방식의 Windows + Tailscale 전용**입니다. 보안을 위해 cloudflared / Cloudflare Quick Tunnel, ntfy.sh, 그 밖의 모든 공개 터널, 그리고 Tailscale 이외의 LAN 연결을 의도적으로 **비활성화**했습니다. 브리지는 루프백과 내 Tailscale IP에서만 요청을 받고, 앱도 Tailscale 주소만 허용합니다. 휴대폰과 PC는 같은 tailnet에 있어야 합니다. macOS/Linux에서도 브리지는 실행될 수 있지만, 이 프로젝트는 해당 환경에서 테스트하지 않았습니다.
 
-Even Orca는 로컬 / 셀프 호스팅 개인 용도로만 만들었으며 **Even Hub Store에는 게시되어 있지 않습니다**. G2에서 실행하는 기본 권장 방법은 **Even Hub 프로토타입 모드**입니다. QR 코드로 휴대폰이 Tailscale을 통해 내 PC에서 앱을 바로 불러오고, 자동으로 페어링됩니다.
+Even Orca는 로컬 / 셀프 호스팅 개인 용도로만 만들었으며 **Even Hub Store에는 게시되어 있지 않습니다**. G2에서 일상적으로 쓰는 권장 방법은 **Even Hub Private Testing**입니다. 내가 빌드한 `app/even-orca.ehpk`를 내 Even Hub 개발자 포털의 Private Testing에 업로드하고 내 Even 계정에 설치합니다. 빠른 로컬 테스트에는 **Even Hub 프로토타입 모드**를 사용합니다. QR 코드로 휴대폰이 Tailscale을 통해 내 PC에서 앱을 바로 불러오고, 자동으로 페어링됩니다.
 
 ## 기능
 
@@ -30,6 +30,7 @@ G2 ⇄ Even app (Even Orca) ⇄ Tailscale (tailnet only) ⇄ bridge on your PC �
 
 ## 최근 변경 사항
 
+- **Private Testing을 일상 사용 설치 방법으로 문서화** — 직접 빌드한 `app/even-orca.ehpk`를 내 Even Hub Private Testing에 업로드해 Even 앱 목록에 계속 남기는 방식을 권장합니다. 빠른 로컬 테스트는 프로토타입 모드(`npm run qr`)를 그대로 사용합니다.
 - **새 세션 흐름** — 워크스페이스 → 에이전트 → 모델 → (선택) 음성 첫 프롬프트 순서로 바뀌었습니다. 미리 정해진 시작 프롬프트 3개는 제거했습니다. 한 번 클릭해도 흐름을 벗어나지 않고, 더블클릭하면 이전 단계로 돌아가며, 짧은 시간 동안 들어오는 중복 클릭은 무시합니다.
 - **Orca와 같은 방식으로 세션 시작** — `orca agent launch`가 Orca의 Chat | CLI 설정을 따릅니다. Orca가 직접 실행할 수 없는 에이전트는 터미널로 대체합니다.
 - **스레드에서 바로 음성** — 스레드를 한 번 클릭하면 바로 음성 입력이 시작됩니다. 빠른 답장 메뉴 옵션은 제거했고, 답장 목록은 PC 음성을 쓸 수 없을 때만 보입니다.
@@ -38,7 +39,7 @@ G2 ⇄ Even app (Even Orca) ⇄ Tailscale (tailnet only) ⇄ bridge on your PC �
 - **QR 자동 페어링** — `npm run qr` / `scripts\windows\qr.bat`.
 - **글래스 화면 정리와 숨겨진 프로세스** — 세션 화면에서 구분선과 Antigravity의 사고·도구·상태 줄을 제거하고, Windows에서 자식 프로세스를 숨겨서 실행합니다.
 
-## 설정 (셀프 호스팅 — Even Hub 프로토타입 모드)
+## 설정 (셀프 호스팅 — Private Testing 권장)
 
 `app/app.json`은 **비어 있는 네트워크 허용 목록**과 함께 배포됩니다. 내 PC의 주소는 미리 알 수 없고 커밋해서도 안 되기 때문입니다. Even Hub 앱은 패키지에 등록된 호스트에만 접속할 수 있으므로, 내 클론에서 **직접 패키지를 빌드**하면서 빌드 시점에 내 Tailscale 주소를 채워 넣습니다.
 
@@ -46,11 +47,18 @@ G2 ⇄ Even app (Even Orca) ⇄ Tailscale (tailnet only) ⇄ bridge on your PC �
 2. 이 저장소를 클론한 뒤 `npm install --prefix app`과 `npm run doctor`를 실행합니다.
 3. 앱 번들을 빌드합니다: `npm run build:app` (`tsc`, `vite build`를 실행하고, 허용 목록을 git에서 제외된 `app/app.personal.json`에 기록한 뒤 `evenhub pack`을 실행해 `app/even-orca.ehpk`를 만듭니다).
 4. 브리지를 시작합니다: `npm start`(포그라운드) 또는 `npm run bg:start`(숨겨진 백그라운드 프로세스).
-5. **프로토타입 모드로 실행(기본).** `npm run qr`(Windows: `scripts\windows\qr.bat` 더블클릭)을 실행합니다. 필요하면 브리지를 시작하고, PC의 Tailscale 브리지 URL을 담은 QR 코드를 출력합니다. 휴대폰의 Even 앱 / Even Hub에서 **프로토타입 모드**를 켜고 QR 코드를 스캔하면, Tailscale을 통해 내 로컬 PC에서 Even Orca가 바로 실행되고 브리지 URL과 토큰이 자동으로 저장됩니다.
+5. **일상 사용: Even Hub Private Testing (권장).** 3단계에서 빌드한 `.ehpk`를 업로드하고 내 계정에 설치합니다:
+   - https://hub.evenrealities.com 에 로그인하고 프로젝트를 연 뒤 **Builds** 탭에서 `app/even-orca.ehpk`를 업로드합니다. **Private builds** 아래에 나타납니다.
+   - 휴대폰의 Even 앱에서 **Even Hub** 탭(개발자 모드)을 열고 **Me → Apps → Private builds**로 이동해 **Install**을 누릅니다.
+   - 브리지를 시작하고(`npm run bg:start`) 한 번만 페어링합니다: `npm run pair`의 페어링 코드(`eho2.…`)를 Even Orca의 페어링 화면에 붙여넣습니다.
+   - 일상 사용에 적합한 이유: 앱이 내 Even 계정과 앱 목록에 계속 설치되어 있습니다. Even 앱에서 다른 화면으로 옮겨도 임시 프로토타입 모드 세션처럼 닫히지 않고, 열 때마다 QR을 다시 스캔할 필요도 없습니다. Even 문서에 따르면 Private build는 백그라운드 전환을 부분적으로만 유지하므로, 휴대폰을 오래 잠근 뒤에는 휴대폰의 앱 목록에서 다시 실행해야 할 수 있습니다(QR은 필요 없습니다).
+   - Private build는 내 계정에 묶이므로 사용자마다 각자 `.ehpk`를 빌드해 업로드합니다. 앱 코드를 바꾼 뒤에는 `npm run build:app`을 다시 실행하고 새 `.ehpk`를 업로드합니다(필요하면 `app/app.json`의 `version`을 올립니다). 업로드가 "package_id taken"으로 거부되면, 내가 관리하는 고유한 역도메인 형식의 package_id를 환경 변수 `EHO_PACKAGE_ID`(예: `com.<your-domain>.evenorca`) 또는 `app/app.json`의 `package_id`로 지정한 뒤 다시 빌드합니다. `app/app.personal.json`은 빌드마다 다시 생성되므로 직접 수정하지 마세요.
+
+   **빠른 로컬 테스트: 프로토타입 모드.** `npm run qr`(Windows: `scripts\windows\qr.bat` 더블클릭)을 실행합니다. 필요하면 브리지를 시작하고, PC의 Tailscale 브리지 URL을 담은 QR 코드를 출력합니다. 휴대폰의 Even 앱 / Even Hub에서 **프로토타입 모드**를 켜고 QR 코드를 스캔하면, Tailscale을 통해 내 로컬 PC에서 Even Orca가 바로 실행되고 브리지 URL과 토큰이 자동으로 저장됩니다. 프로토타입 모드는 임시 세션이라 화면을 벗어나거나 휴대폰을 잠그면 닫히므로, 다시 QR 코드를 스캔해야 합니다.
 
    *수동 방법:* `app/`에서 `npx evenhub qr -u http://<your-tailscale-ip>:8787/`를 실행합니다(`tailscale serve`를 쓰면 `https://<pc>.<tailnet>.ts.net:8443/`). QR 코드를 터미널에 바로 출력하려면 `-e`를 넣지 마세요(`-e`는 외부 프로그램으로 엽니다). 이 QR은 자동 페어링되지 않으므로, `npm run pair`의 페어링 코드를 앱에 직접 붙여넣어야 합니다.
 
-   *선택적 대안:* 직접 빌드한 `app/even-orca.ehpk`를 Even Hub 개발자 방식으로 사이드로드할 수도 있습니다. 로컬 환경의 기본 방식은 프로토타입 모드입니다. 자세한 내용: [docs/WINDOWS.md](docs/WINDOWS.md).
+   Windows 상세 설명(Private Testing 포함): [docs/WINDOWS.md](docs/WINDOWS.md).
 
    *데스크톱 런처(첫 실행 후 권장):* `npm run qr`를 처음 실행하면(또는 `scripts\windows\qr.bat`을 더블클릭하면) 바탕화면에 더블클릭으로 실행하는 런처를 자동으로 만듭니다. Windows에서는 `EvenOrca-QR.bat`, macOS에서는 `EvenOrca-QR.command`입니다. 같은 이름의 파일이 이미 있으면 절대 덮어쓰지 않습니다. 그 뒤로는 바탕화면의 런처를 더블클릭하면 필요할 때 브리지를 시작하고 페어링 QR을 표시하므로, `npm start`나 `npm run pair`를 직접 실행할 필요가 없습니다(두 명령도 대안으로 계속 사용할 수 있습니다). 런처에는 프로젝트 폴더의 절대 경로가 들어 있으므로, 프로젝트 폴더를 옮기면 런처를 삭제한 뒤 `npm run qr`를 한 번 실행해 다시 만드세요. Windows에서는 바탕화면이 OneDrive로 연결되어 있을 수 있는데, 실제 바탕화면 폴더는 자동으로 감지됩니다.
 6. `npm run pair`를 실행하면 Tailscale URL, 토큰, 페어링 코드(`eho2.…`)가 출력됩니다. 코드를 휴대폰의 Even Orca에 붙여넣거나, URL과 토큰을 직접 입력합니다.
