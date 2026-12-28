@@ -15,7 +15,7 @@ import { api, currentBase, setApiLang, setConnection, setDemo, type Provider, ty
 import { buildCode, extractPairParam, parseCode, resolveBase } from './pairing';
 import { applyPage, deviceLang, setLang, t as tr } from './i18n';
 import { initQrScan } from './qr-scan';
-import { clipBytes, tailBytes, tailRows } from './text';
+import { anchorOffset, clipBytes, scrollWindow, tailBytes, tailRows, wrapRows } from './text';
 
 // 画面 576x288。上に見出し(テキスト)、下に本文(リスト or テキスト)の2段構成で統一する。
 const HEAD = { containerID: 1, containerName: 'head', xPosition: 0, yPosition: 0, width: 576, height: 36 };
@@ -25,19 +25,37 @@ const LIST_MAX = 20;
 const TEXT_BYTES = 999;
 // 本文欄に収まるのは約8行。最新行を見せるため末尾だけ送る
 const BODY_ROWS = 8;
+// スレッドの一度のスクロール量(表示行)
+const SCROLL_STEP = 6;
 const POLL_MS = 3000;
 
 type Screen =
   | { kind: 'list'; title: string; items: string[]; onPick: (i: number) => void; onBack?: () => void; onLong?: (i: number) => void }
-  | { kind: 'text'; title: string; text: string; tail?: boolean; onClick?: () => void; onBack?: () => void; onLong?: () => void };
+  | {
+      kind: 'text';
+      title: string;
+      text: string;
+      tail?: boolean;
+      // スレッド画面: 全文を持ち、scroll.offset(下から何行さかのぼるか。0 = 最新)の位置の窓だけを表示する
+      scroll?: { offset: number };
+      onScroll?: (dir: 1 | -1) => void; // 1 = 古い方へ、-1 = 新しい方へ
+      onClick?: () => void;
+      onBack?: () => void;
+      onLong?: () => void;
+    };
 
 let bridge: EvenAppBridge;
 let current: Screen | null = null;
 let started = false;
 let poll: ReturnType<typeof setInterval> | undefined;
 
-// スレッドは最新行(末尾)、それ以外は先頭から見せる
-function bodyText(s: { text: string; tail?: boolean }) {
+// スレッドはスクロール窓(既定は最新行)、それ以外は先頭から見せる
+function bodyText(s: { text: string; tail?: boolean; scroll?: { offset: number } }) {
+  if (s.scroll) {
+    const w = scrollWindow(wrapRows(s.text), s.scroll.offset, BODY_ROWS, TEXT_BYTES);
+    s.scroll.offset = w.offset;
+    return w.text;
+  }
   return s.tail ? tailBytes(tailRows(s.text, BODY_ROWS), TEXT_BYTES) : clipBytes(s.text, TEXT_BYTES);
 }
 
@@ -133,10 +151,24 @@ function thread(t: Thread, note = '', banner = '') {
     let seq = 0; // 取り消し・再録音のたびに進める。古い文字起こし結果を捨てるため
     let quiet = 0; // 確認画面に入った直後の古い/重複クリックで即送信しないための猶予
     const norm = (x: string) => x.replace(/\s+/g, '');
-    const title = () => (status ? status : `${clipBytes(t.title, 40)}${note_ ? `  ${note_}` : ''}`);
+    const scroll = { offset: 0 }; // 下から何行さかのぼっているか(0 = 最新)。スレッドを開くたびに 0
+    // 上にスクロールしている間は「↑ 上にある行数/全体の行数 Lines」を見出しに足す(状態表示はそのまま残す)
+    const mark = () => (scroll.offset > 0 ? ` ↑${scroll.offset}/${shownRows.length} Lines` : '');
+    const title = () => (status ? status : `${clipBytes(t.title, 40)}${note_ ? `  ${note_}` : ''}`) + mark();
     const body = () => [...(banner ? [banner] : []), server, ...pending.map((p) => p.line), ...(draft ? [`▶ ${draft}`] : [])].join('\n');
+    let shownRows: string[] = []; // 今の本文の表示行(スクロール位置の基準)
+    const refresh = () => {
+      const w = scrollWindow(shownRows, scroll.offset, BODY_ROWS, TEXT_BYTES);
+      scroll.offset = w.offset;
+      updateText(title(), shownRows.join('\n'));
+    };
+    // 本文が変わった時: 上を読んでいれば同じ内容が動かないよう位置を補正し、最下部(0)なら最新に張り付く
     const render = () => {
-      if (current === scr) updateText(title(), body());
+      if (current !== scr) return;
+      const rows = wrapRows(body());
+      scroll.offset = anchorOffset(shownRows, rows, scroll.offset);
+      shownRows = rows;
+      refresh();
     };
     const setStatus = (st: string) => {
       status = st;
@@ -158,6 +190,7 @@ function thread(t: Thread, note = '', banner = '') {
     const send = async (msg: string) => {
       phase = 'busy';
       draft = '';
+      scroll.offset = 0; // 送ったら最新へ戻る
       setStatus(tr('stSend'));
       const r = await api.say(t.handle, msg).then(
         () => null,
@@ -237,7 +270,11 @@ function thread(t: Thread, note = '', banner = '') {
       kind: 'text',
       title: title(),
       text: body(),
-      tail: true,
+      scroll,
+      onScroll: (dir) => {
+        scroll.offset += dir * SCROLL_STEP;
+        refresh();
+      },
       onClick: () => {
         if (!voice) return void replies(t);
         if (phase === 'idle') return void startRec();
@@ -254,6 +291,7 @@ function thread(t: Thread, note = '', banner = '') {
         if (phase === 'idle') void actionMenu(t, () => thread(t));
       },
     };
+    shownRows = wrapRows(scr.text);
     await show(scr);
     poll = setInterval(async () => {
       const r = await api.thread(t.handle).catch(() => null);
@@ -656,6 +694,11 @@ function onEvent(e: EvenHubEvent) {
   if (type === OsEventTypeList.DOUBLE_CLICK_EVENT) {
     if (s.onBack) s.onBack();
     else bridge.shutDownPageContainer(1);
+    return;
+  }
+  // G2 のテンプル操作: TOP = 上端に達した(古い方へ)、BOTTOM = 下端に達した(新しい方へ)。クリックとしては扱わない
+  if (type === OsEventTypeList.SCROLL_TOP_EVENT || type === OsEventTypeList.SCROLL_BOTTOM_EVENT) {
+    if (s.kind === 'text') s.onScroll?.(type === OsEventTypeList.SCROLL_TOP_EVENT ? 1 : -1);
     return;
   }
   if (type === OsEventTypeList.LONG_PRESS_EVENT) {

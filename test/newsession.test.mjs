@@ -111,9 +111,9 @@ const bridge = {
 globalThis.__bridge = bridge;
 
 // ---- fake bridge HTTP API ----
-const api = { voice: true, transcribe: 'build the login page', session: null, calls: [], hold: {}, workspacesFail: false, workspaceList: null, providerList: null, providersFail: false };
+const api = { voice: true, transcribe: 'build the login page', session: null, calls: [], hold: {}, workspacesFail: false, workspaceList: null, providerList: null, providersFail: false, threadText: null };
 const reset = () => {
-  Object.assign(api, { voice: true, transcribe: 'build the login page', session: { handle: 'term_aaaaaaaa-1111', sent: true }, calls: [], hold: {}, workspacesFail: false, workspaceList: null, providerList: null, providersFail: false });
+  Object.assign(api, { voice: true, transcribe: 'build the login page', session: { handle: 'term_aaaaaaaa-1111', sent: true }, calls: [], hold: {}, workspacesFail: false, workspaceList: null, providerList: null, providersFail: false, threadText: null });
   bridge.store.defaultWorkspace = '';
   bridge.heads = [];
   bridge.micOk = true;
@@ -144,7 +144,7 @@ globalThis.fetch = async (url, init = {}) => {
     case 'POST /api/session':
       return api.session.error ? res({ error: api.session.error }, 500) : res(api.session);
     case 'GET /api/thread':
-      return res({ text: 'hello from thread' });
+      return res({ text: api.threadText ?? 'hello from thread' });
     case 'POST /api/say':
       return res({ sent: JSON.parse(init.body).text });
     case 'GET /api/replies':
@@ -411,7 +411,7 @@ test('+ New Session voice flow (headless app against a fake glasses bridge)', as
     emit({ audioEvent: { audioPcm: new Uint8Array(3200) } });
     click();
     await onHead(/^codex my-app/);
-    assert.match(bridge.body, /Launched, but the prompt was not sent \(Agent not ready\)/);
+    assert.match(bridge.body.replace(/\s+/g, " "), /Launched, but the prompt was not sent \(Agent not ready\)/); // the body is wrapped into display rows
     await toHome();
   });
 
@@ -798,6 +798,69 @@ test('+ New Session voice flow (headless app against a fake glasses bridge)', as
     dbl();
     await toHome();
     api.workspaceList = null;
+  });
+
+  await t.test('thread scrolling: SCROLL_TOP/BOTTOM move the window (no click), polling keeps the reading position, send returns to the bottom', async () => {
+    reset();
+    const lines = (n) => Array.from({ length: n }, (_, i) => `line ${String(i + 1).padStart(2, '0')}`).join('\n');
+    const ends = (n) => bridge.body.split('\n').at(-1) === `line ${n}`;
+    const top = () => emit({ textEvent: { eventType: 1 } }); // SCROLL_TOP_EVENT: toward older
+    const bottom = () => emit({ textEvent: { eventType: 2 } }); // SCROLL_BOTTOM_EVENT: toward newer
+    api.threadText = lines(40);
+    await toHome();
+    click(1);
+    await onHead(/old session/);
+    await until(() => ends(40), 'bottom of the thread');
+    assert.equal(bridge.body.split('\n').length, 8);
+    assert.doesNotMatch(bridge.head, /↑/);
+
+    // scroll up: older rows, header shows rows-above/total; nothing is clicked
+    top();
+    await onHead(/↑6\/40 Lines/);
+    assert.ok(ends(34));
+    assert.deepEqual(bridge.audio, []);
+    top();
+    top();
+    await onHead(/↑18\/40 Lines/);
+    assert.ok(ends(22));
+    // far past the top: clamped at the first 8 rows
+    for (let i = 0; i < 10; i++) top();
+    await onHead(/↑32\/40 Lines/);
+    assert.match(bridge.body, /^line 01/);
+    for (let i = 0; i < 4; i++) bottom();
+    await onHead(/↑8\/40 Lines/);
+    for (let i = 0; i < 3; i++) bottom();
+    await until(() => !/↑/.test(bridge.head) && ends(40), 'back at the bottom');
+    bottom(); // already at the bottom: stays
+    await sleep(30);
+    assert.ok(ends(40));
+    assert.deepEqual(bridge.audio, []);
+
+    // polling while scrolled up: rows appended at the bottom do not move what is on screen
+    top();
+    top();
+    await onHead(/↑12\/40 Lines/);
+    assert.ok(ends(28));
+    api.threadText = lines(46);
+    await until(() => /↑18\/46 Lines/.test(bridge.head), 'anchored after new rows', 6000);
+    assert.ok(ends(28));
+    // scrolled to the bottom: pinned to the newest rows
+    for (let i = 0; i < 4; i++) bottom();
+    await until(() => !/↑/.test(bridge.head) && ends(46), 'bottom after scrolling down');
+    api.threadText = lines(50);
+    await until(() => ends(50), 'pinned to the bottom while polling', 6000);
+    assert.doesNotMatch(bridge.head, /↑/);
+
+    // a status keeps showing while scrolled up; sending a prompt returns to the bottom
+    top();
+    await onHead(/↑6\/50 Lines/);
+    click(); // voice: start recording
+    await onHead(/● Recording.*↑6\/50 Lines/);
+    emit({ audioEvent: { audioPcm: new Uint8Array(3200) } });
+    click();
+    await until(() => /▶ build the login page$/.test(bridge.body) && !/↑/.test(bridge.head), 'send resets the scroll position');
+    assert.equal(posted('POST /api/say').length, 1);
+    await toHome();
   });
 
   async function toVoice0NoVoice() {

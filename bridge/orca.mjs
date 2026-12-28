@@ -278,25 +278,35 @@ export function plainText(md) {
 
 const clip = (s, n) => (s.length > n ? '…' + s.slice(s.length - n) : s);
 
-// チャットの履歴(orca agent read の entries)から、直近の会話だけを読みやすく整える。
-// ツール実行の記録は落とし、利用者の発言は "> " を付け、一番新しい返答を最も長く残す
-export function formatChat(result, { messages = 4, budget = 3500 } = {}) {
+// チャットの履歴(orca agent read の entries)から、直近の会話を読みやすく整える。
+// ツール実行の記録は落とし、利用者の発言は "> " を付ける。新しい返答から順に文字数の予算を使い、
+// 予算を超える分は古い側から落として先頭に "…" を付ける(履歴の途中を欠けさせない)。最新の返答は予算に収まる限り全文残す
+export function formatChat(result, { messages = 30, budget = 16000 } = {}) {
   const msgs = (result?.entries || []).filter((e) => e.kind === 'message' && e.text?.trim() && e.role !== 'system');
   const recent = msgs.slice(-messages);
   const parts = [];
   let left = budget;
-  for (let i = recent.length - 1; i >= 0 && left > 0; i--) {
-    const m = recent[i];
-    const body = clip(plainText(m.text), i === recent.length - 1 ? left : Math.min(left, 600));
-    parts.unshift(m.role === 'user' ? `> ${body}` : body);
-    left -= body.length;
+  let cut = false;
+  for (let i = recent.length - 1; i >= 0; i--) {
+    const mark = recent[i].role === 'user' ? '> ' : '';
+    const full = plainText(recent[i].text);
+    const room = left - mark.length - (parts.length ? 2 : 0); // 2 = the "\n\n" between messages
+    if (full.length > room) {
+      // does not fit: keep its tail (if there is useful room) and drop everything older
+      if (room > 20) parts.unshift(mark + clip(full, room));
+      cut = true;
+      break;
+    }
+    parts.unshift(mark + full);
+    left = room - full.length;
   }
+  if (cut && !parts[0]?.replace(/^> /, '').startsWith('…')) parts.unshift('…');
   if (result?.state === 'working') parts.push('…');
   return parts.join('\n\n');
 }
 
 export async function readChat(handle) {
-  return formatChat(await orca(['agent', 'read', chatId(normalizeHandle(handle)), '--limit', '30']));
+  return formatChat(await orca(['agent', 'read', chatId(normalizeHandle(handle)), '--limit', '100']));
 }
 
 const SCREEN_READERS = { claude: answersOnly, codex: codexAnswersOnly, antigravity: antigravityAnswersOnly };
