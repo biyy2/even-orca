@@ -166,6 +166,62 @@ test('usageRows: only entries with a provider; ok ones show 5h / weekly, the res
   assert.deepEqual(usageRows({}, { weekly: 'w', noInfo: 'n' }), { rows: [], unavailable: [] });
 });
 
+test('wrapRows splits into display rows with the tailRows width estimate and keeps blank lines', async () => {
+  const { wrapRows } = await import('../app/src/text.ts');
+  assert.deepEqual(wrapRows('a\n\nb'), ['a', '', 'b']);
+  assert.deepEqual(wrapRows(''), ['']);
+  assert.deepEqual(wrapRows('x'.repeat(54)), ['x'.repeat(54)]);
+  assert.deepEqual(wrapRows('x'.repeat(120)), ['x'.repeat(54), 'x'.repeat(54), 'x'.repeat(12)]);
+  // wide characters count 2: 27 per row
+  assert.deepEqual(wrapRows('あ'.repeat(60)).map((r) => r.length), [27, 27, 6]);
+  // wraps at a space instead of in the middle of a word
+  const rows = wrapRows(`${'word '.repeat(10)}${'abcdef '.repeat(5)}`);
+  assert.ok(rows.every((r) => !r.startsWith(' ') && [...r].length <= 54));
+  assert.equal(rows.join(' ').replace(/\s+/g, ' ').trim(), `${'word '.repeat(10)}${'abcdef '.repeat(5)}`.trim());
+  // rows count equals what tailRows would count for plain lines
+  assert.equal(wrapRows('x'.repeat(55)).length, 2);
+});
+
+test('scrollWindow: offset counts rows from the bottom, is clamped, and the result fits maxBytes', async () => {
+  const { scrollWindow } = await import('../app/src/text.ts');
+  const rows = Array.from({ length: 30 }, (_, i) => `r${i + 1}`);
+  const bottom = scrollWindow(rows, 0);
+  assert.deepEqual([bottom.offset, bottom.total, bottom.maxOffset], [0, 30, 22]);
+  assert.equal(bottom.text, rows.slice(22).join('\n'));
+  assert.equal(scrollWindow(rows, 5).text, rows.slice(17, 25).join('\n'));
+  assert.equal(scrollWindow(rows, -3).offset, 0); // below the bottom -> bottom
+  const top = scrollWindow(rows, 999);
+  assert.equal(top.offset, 22);
+  assert.equal(top.text, rows.slice(0, 8).join('\n'));
+  assert.equal(scrollWindow(rows, NaN).offset, 0);
+  // fewer rows than the window
+  assert.deepEqual(scrollWindow(['a', 'b'], 4), { text: 'a\nb', offset: 0, total: 2, maxOffset: 0 });
+  assert.deepEqual(scrollWindow([], 0), { text: '', offset: 0, total: 0, maxOffset: 0 });
+  // byte limit: trimmed from the top, newest rows kept
+  const wide = Array.from({ length: 8 }, (_, i) => `${i}` + '😀'.repeat(53));
+  const w = scrollWindow(wide, 0, 8, 999);
+  assert.ok(new TextEncoder().encode(w.text).length <= 999);
+  assert.ok(w.text.endsWith(wide[7]) && w.text.startsWith('…'));
+});
+
+test('anchorOffset keeps the visible rows still when rows are appended or dropped', async () => {
+  const { anchorOffset, scrollWindow } = await import('../app/src/text.ts');
+  const mk = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => `r${a + i}`);
+  const prev = mk(1, 40);
+  assert.equal(anchorOffset(prev, mk(1, 46), 0), 0); // pinned to the bottom
+  const view = (rows, off) => scrollWindow(rows, off).text;
+  const off = anchorOffset(prev, mk(1, 46), 10);
+  assert.equal(off, 16);
+  assert.equal(view(mk(1, 46), off), view(prev, 10));
+  // older rows dropped at the top and new ones appended
+  const next = mk(5, 48);
+  assert.equal(view(next, anchorOffset(prev, next, 10)), view(prev, 10));
+  // unchanged
+  assert.equal(anchorOffset(prev, prev, 7), 7);
+  // anchor content gone: falls back to the row count difference
+  assert.equal(anchorOffset(prev, mk(100, 143), 10), 14);
+});
+
 test('i18n: the new phone-page strings exist in every language and are not copies of English (except shared words)', async () => {
   const src = await read('../app/src/i18n.ts');
   const entries = (lang) => {

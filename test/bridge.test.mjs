@@ -87,8 +87,49 @@ test('formatChat keeps recent messages, drops tools/system, marks user turns', (
 });
 
 test('formatChat caps the amount of text', () => {
-  const out = formatChat({ entries: [{ kind: 'message', role: 'assistant', text: 'あ'.repeat(10000) }] });
-  assert.ok(out.length <= 3600);
+  const out = formatChat({ entries: [{ kind: 'message', role: 'assistant', text: 'あ'.repeat(30000) }] });
+  assert.ok(out.length <= 16100);
+  assert.ok(out.startsWith('…'));
+});
+
+test('formatChat keeps up to 30 messages of history; a long newest reply does not push older ones out', () => {
+  const entries = [];
+  for (let i = 1; i <= 40; i++) entries.push({ kind: 'message', role: i % 2 ? 'user' : 'assistant', text: `message ${i} ${'x'.repeat(300)}` });
+  entries.push({ kind: 'message', role: 'assistant', text: 'LONG' + 'y'.repeat(3000) });
+  const out = formatChat({ state: 'done', entries });
+  assert.ok(out.length <= 16100);
+  // newest reply complete, older messages (not cut to 600 chars) still there
+  assert.ok(out.endsWith('LONG' + 'y'.repeat(3000)));
+  assert.ok(out.includes(`message 40 ${'x'.repeat(300)}`));
+  assert.ok(out.includes(`> message 39 ${'x'.repeat(300)}`));
+  assert.ok(!out.includes('message 11 ')); // beyond the 30 message limit (41 - 30 + 1 = 12 is the oldest)
+  assert.ok(out.includes('message 12 '));
+  assert.equal(out.split('\n\n').length, 30);
+  // short messages: all 30 are kept
+  const small = Array.from({ length: 50 }, (_, i) => ({ kind: 'message', role: 'assistant', text: `m${i + 1}` }));
+  const parts = formatChat({ entries: small }).split('\n\n');
+  assert.equal(parts.length, 30);
+  assert.equal(parts[0], 'm21');
+  assert.equal(parts.at(-1), 'm50');
+});
+
+test('formatChat over budget drops from the oldest end and marks it with …', () => {
+  const entries = Array.from({ length: 10 }, (_, i) => ({ kind: 'message', role: 'assistant', text: `${i}:` + 'z'.repeat(998) }));
+  const out = formatChat({ entries }, { budget: 3500 });
+  assert.ok(out.length <= 3500 + 5);
+  assert.ok(out.startsWith('…'));
+  assert.ok(out.includes('9:z') && out.includes('8:z') && out.includes('7:z'));
+  assert.ok(!out.includes('\n\n0:z') && !out.includes('1:z'));
+  // everything fits: no marker
+  assert.ok(!formatChat({ entries: entries.slice(0, 2) }).startsWith('…'));
+  assert.equal(formatChat({ state: 'working', entries: entries.slice(0, 1) }).endsWith('\n\n…'), true);
+});
+
+test('readChat asks Orca for 100 entries', async () => {
+  let args;
+  mockOrca((a) => ((args = a), { entries: [{ kind: 'message', role: 'user', text: 'hi' }] }));
+  assert.equal(await readThread('chat:' + SID), '> hi');
+  assert.equal(args[args.indexOf('--limit') + 1], '100');
 });
 
 test('listThreads merges chats and terminals, newest first, typed', async () => {
